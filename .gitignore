@@ -4,3 +4,9 @@ dist
 .env*
 .vite
 .claude/
+
+# pruebas e2e
+.e2e-dist/
+.e2e-cam/
+test-results/
+playwright-report/

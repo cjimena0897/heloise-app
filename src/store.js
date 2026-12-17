@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { CLOUD, commitCloud, login, logout, resetPassword, subscribe, watchAuth } from './backend.js';
+import { CLOUD, commitCloud, getDocData, login, logout, resetPassword, subscribe, watchAuth } from './backend.js';
 
 const PRODUCTS_KEY = 'ajvc.products.v1';
 const TX_KEY = 'ajvc.transactions.v1';
@@ -7,6 +7,7 @@ const SALES_KEY = 'ajvc.sales.v1';
 const CART_KEY = 'ajvc.cart.v1';
 const LAST_EVENT_KEY = 'ajvc.lastEvent.v1';
 const MIGRATED_KEY = 'ajvc.migrated.v1';
+const PHOTOS_KEY = 'ajvc.fotos.v1'; // fotos grandes en modo local
 
 export const DESCUENTOS = [0, 10, 15, 20, 25, 30];
 export const METODOS_PAGO = ['Efectivo', 'Yape', 'Plin', 'Transferencia', 'Tarjeta'];
@@ -272,7 +273,52 @@ export function assignCode(id, codigo) {
 }
 
 export function deleteProduct(id) {
+  const had = !!getProduct(id)?.foto;
   commit([{ t: 'del', col: 'productos', id }]);
+  if (had) storeFullPhoto(id, null);
+}
+
+// ---------- fotos ----------
+// En el producto va una miniatura liviana (para listas). La foto grande va aparte, en la
+// colección "fotos", y solo se descarga al abrir el producto.
+
+const fullPhotos = new Map(); // id → { thumb, full }
+
+function storeFullPhoto(id, full) {
+  fullPhotos.set(id, { thumb: getProduct(id)?.foto || '', full });
+  if (status.mode === 'local') {
+    try {
+      const all = loadLS(PHOTOS_KEY, {});
+      if (full) all[id] = full; else delete all[id];
+      saveLS(PHOTOS_KEY, all);
+    } catch {
+      // Sin espacio en el celular: queda solo la miniatura.
+    }
+    return;
+  }
+  const op = full
+    ? { t: 'set', col: 'fotos', id, data: { src: full, actualizada: new Date().toISOString() } }
+    : { t: 'del', col: 'fotos', id };
+  commitCloud([op]).catch((e) => alert(`No se pudo guardar la foto: ${e?.message || e}`));
+}
+
+/** Guarda la foto de un producto. foto: { thumb, full } o null para quitarla. */
+export function setProductPhoto(id, foto) {
+  if (!getProduct(id)) throw new Error('Producto no encontrado');
+  commit([{ t: 'update', col: 'productos', id, data: { foto: foto?.thumb || '' } }]);
+  storeFullPhoto(id, foto?.full && foto.full !== foto.thumb ? foto.full : null);
+}
+
+/** Foto grande del producto (o null si solo tiene miniatura). */
+export async function getFullPhoto(p) {
+  if (!p?.foto) return null;
+  const hit = fullPhotos.get(p.id);
+  if (hit && hit.thumb === p.foto) return hit.full;
+  let full = null;
+  if (status.mode === 'local') full = loadLS(PHOTOS_KEY, {})[p.id] || null;
+  else full = (await getDocData('fotos', p.id).catch(() => null))?.src || null;
+  fullPhotos.set(p.id, { thumb: p.foto, full });
+  return full;
 }
 
 export function registerMovement({ productId, tipo, cantidad, precio }) {
@@ -576,7 +622,8 @@ export function uploadLocalData() {
 function toCSV(header, rows) {
   const escape = (v) => {
     if (v == null) return '';
-    const s = String(v);
+    let s = String(v);
+    if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s)) s = `'${s}`; // que Excel no lo lea como fórmula
     return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   return [header, ...rows].map((r) => r.map(escape).join(',')).join('\n');

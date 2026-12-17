@@ -12,7 +12,9 @@ export function Sheet({ open, onClose, title, description, children, className }
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px] data-[state=open]:animate-[fade-in_150ms_ease-out]" />
         <DialogPrimitive.Content
-          aria-describedby={description ? undefined : undefined}
+          // Un visor abierto encima (p. ej. la foto en grande) no debe cerrar esta hoja.
+          onInteractOutside={(e) => { if (e.target?.closest?.('[data-keep-dialog]')) e.preventDefault(); }}
+          onEscapeKeyDown={(e) => { if (document.querySelector('[data-keep-dialog]')) e.preventDefault(); }}
           className={cn(
             'fixed z-50 flex max-h-[92dvh] w-full flex-col overflow-hidden bg-popover text-popover-foreground shadow-xl outline-none',
             'inset-x-0 bottom-0 rounded-t-2xl border-t data-[state=open]:animate-[sheet-up_220ms_cubic-bezier(0.32,0.72,0,1)]',

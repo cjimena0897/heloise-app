@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowDownToLine, ArrowUpFromLine, FileUp, ImagePlus, Package, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpFromLine, FileUp, Package, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { ProductPhoto } from '../components/ProductPhoto.jsx';
 import { PhotoEditor } from '../components/PhotoEditor.jsx';
-import { useProducts, addProduct, updateProduct, deleteProduct, suggestNextId, registerMovement, getProduct, money } from '../store.js';
+import { useProducts, addProduct, updateProduct, deleteProduct, suggestNextId, registerMovement, getProduct, money, setProductPhoto } from '../store.js';
+import { ProductHeroPhoto } from '../components/PhotoViewer.jsx';
 import Modal from '../components/Modal.jsx';
 import SellPanel from '../components/SellPanel.jsx';
 import { useToast } from '../components/Toast.jsx';
@@ -169,7 +170,7 @@ export default function Inventory() {
         onClose={() => setAddOpen(false)}
         onSave={(input) => {
           try {
-            addProduct(input);
+            saveProductFromForm(input);
             toast('Producto agregado');
             setAddOpen(false);
           } catch (e) {
@@ -183,7 +184,7 @@ export default function Inventory() {
         onClose={() => setEditing(null)}
         onSave={(input) => {
           try {
-            updateProduct(editing.id, input);
+            saveProductFromForm(input, editing.id);
             toast('Producto actualizado');
             setEditing(null);
           } catch (e) {
@@ -191,7 +192,9 @@ export default function Inventory() {
           }
         }}
         onDelete={() => {
-          if (confirm(`¿Eliminar "${editing.producto}"?`)) {
+          const p = getProduct(editing.id) || editing;
+          const aviso = p.stockActual > 0 ? `\n\nTodavía tiene ${p.stockActual} unidades en stock.` : '';
+          if (confirm(`¿Eliminar "${p.producto}"?${aviso}\n\nLas ventas y movimientos ya registrados se conservan.`)) {
             deleteProduct(editing.id);
             toast('Producto eliminado');
             setEditing(null);
@@ -242,32 +245,32 @@ function ProductRow({ p, onClick }) {
   );
 }
 
-/** Foto grande + estado; si no hay foto, invita a agregarla en un toque. */
+/** Guarda el formulario de producto (nuevo o editado) y su foto, si cambió. */
+export function saveProductFromForm(input, editId) {
+  const { _foto, ...data } = input;
+  let id = editId;
+  if (editId) updateProduct(editId, data);
+  else id = addProduct(data).id;
+  if (_foto !== undefined) setProductPhoto(id, _foto);
+  return getProduct(id);
+}
+
+/** Foto grande (toca para ampliar) + estado; si no hay foto, invita a agregarla. */
 function ProductHero({ p }) {
   const toast = useToast();
   const [editing, setEditing] = useState(false);
   const save = (foto) => {
-    try { updateProduct(p.id, { foto }); toast(foto ? 'Foto guardada' : 'Foto quitada'); setEditing(false); }
+    try { setProductPhoto(p.id, foto); toast(foto ? 'Foto guardada' : 'Foto quitada'); setEditing(false); }
     catch (e) { alert(e.message); }
   };
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-start gap-3">
-        <button type="button" onClick={() => setEditing((v) => !v)} className="shrink-0" aria-label={p.foto ? 'Cambiar foto' : 'Agregar foto'}>
-          {p.foto ? (
-            <ProductPhoto p={p} className="size-24 rounded-xl border" />
-          ) : (
-            <div className="grid size-24 place-items-center rounded-xl border border-dashed text-muted-foreground">
-              <div className="flex flex-col items-center gap-1 text-xs"><ImagePlus className="size-5" />Agregar foto</div>
-            </div>
-          )}
-        </button>
-        <div className="flex flex-wrap items-center gap-2 pt-1">
-          <StockBadge n={p.stockActual} />
-          <Badge variant="outline">{p.categoria}</Badge>
-        </div>
+      <ProductHeroPhoto p={p} onEdit={() => setEditing((v) => !v)} />
+      {editing && <PhotoEditor product={p} hasPhoto={!!p.foto} onChange={save} />}
+      <div className="flex flex-wrap items-center gap-2">
+        <StockBadge n={p.stockActual} />
+        <Badge variant="outline">{p.categoria}</Badge>
       </div>
-      {editing && <PhotoEditor product={p} value={p.foto} onChange={save} size="hidden" />}
     </div>
   );
 }
@@ -300,7 +303,11 @@ function AddOrEditModal({ open, product, initial, onClose, onSave, onDelete }) {
         </Field>
         <div className="flex flex-col gap-1.5">
           <span className="text-sm font-medium">Foto de referencia</span>
-          <PhotoEditor product={form} value={form.foto || ''} onChange={(foto) => setForm((f) => ({ ...f, foto }))} />
+          <div className="flex items-start gap-3">
+            <ProductPhoto p={{ ...form, foto: form._foto !== undefined ? form._foto?.thumb || '' : form.foto }} className="size-20 rounded-xl border" />
+            <PhotoEditor className="flex-1" product={form} hasPhoto={form._foto !== undefined ? !!form._foto : !!form.foto}
+              onChange={(foto) => setForm((f) => ({ ...f, _foto: foto }))} />
+          </div>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Marca">

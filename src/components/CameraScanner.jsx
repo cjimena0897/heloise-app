@@ -98,7 +98,9 @@ export default function CameraScanner({ onDetected, onClose }) {
     // El video se muestra "cover": se calcula qué parte del cuadro original es visible.
     const scale = Math.max(cw / vw, ch / vh);
     const visW = cw / scale, visH = ch / scale;
-    let w = visW * BOX_W * (1 + MARGIN);
+    // A lo ancho se analiza todo lo visible: los códigos de barras necesitan su margen blanco
+    // a los costados, y si el código llena el recuadro ese margen quedaría cortado.
+    let w = visW;
     let h = Math.min(visH, visW * BOX_W * BOX_RATIO * (1 + MARGIN * 2));
     w = Math.min(w, vw); h = Math.min(h, vh);
     return { sx: (vw - w) / 2, sy: (vh - h) / 2, sw: w, sh: h };
