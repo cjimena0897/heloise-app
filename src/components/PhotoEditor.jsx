@@ -1,16 +1,15 @@
 import { useRef, useState } from 'react';
 import { Camera, ImagePlus, Link2, LoaderCircle, Search, Trash2 } from 'lucide-react';
-import { fileToThumb, imageSearchUrl } from '../lib/image.js';
-import { ProductPhoto } from './ProductPhoto.jsx';
+import { fileToPhoto, imageSearchUrl } from '../lib/image.js';
 import { Button } from './ui/button.jsx';
 import { Input } from './ui/input.jsx';
 import { cn } from '../lib/utils.js';
 
 /**
- * Foto de referencia del producto: cámara, galería, link de internet o búsqueda en Google.
- * value: data URL o https://… ; onChange(nuevoValor)
+ * Botones para poner la foto del producto: cámara, galería, link de internet o búsqueda en Google.
+ * onChange({ thumb, full }) con la foto nueva, u onChange(null) para quitarla.
  */
-export function PhotoEditor({ product, value, onChange, className, size = 'size-24' }) {
+export function PhotoEditor({ product, hasPhoto, onChange, className }) {
   const camRef = useRef(null);
   const galRef = useRef(null);
   const [busy, setBusy] = useState(false);
@@ -23,7 +22,7 @@ export function PhotoEditor({ product, value, onChange, className, size = 'size-
     if (!f) return;
     setBusy(true);
     try {
-      onChange(await fileToThumb(f));
+      onChange(await fileToPhoto(f));
     } catch (err) {
       alert(err.message);
     } finally {
@@ -34,43 +33,45 @@ export function PhotoEditor({ product, value, onChange, className, size = 'size-
   function saveLink() {
     const u = link.trim();
     if (!/^https?:\/\/\S+$/i.test(u)) { alert('Pega un link que empiece con https://'); return; }
-    onChange(u);
+    onChange({ thumb: u, full: u });
     setLink('');
     setLinkMode(false);
   }
 
   return (
-    <div className={cn('flex flex-col gap-3', className)}>
-      <div className="flex items-center gap-3">
-        <div className={cn('relative', size)}>
-          <ProductPhoto p={{ ...product, foto: value }} className={cn('size-full rounded-xl border text-base', !value && 'border-dashed')} />
-          {busy && <div className="absolute inset-0 grid place-items-center rounded-xl bg-black/40"><LoaderCircle className="size-5 animate-spin text-white" /></div>}
-        </div>
-        <div className="grid flex-1 grid-cols-2 gap-2">
-          <Button type="button" variant="outline" size="sm" onClick={() => camRef.current?.click()}><Camera /> Cámara</Button>
-          <Button type="button" variant="outline" size="sm" onClick={() => galRef.current?.click()}><ImagePlus /> Galería</Button>
-          <Button type="button" variant="outline" size="sm" onClick={() => setLinkMode((v) => !v)}><Link2 /> Link</Button>
-          <Button type="button" variant="outline" size="sm" onClick={() => window.open(imageSearchUrl(product || {}), '_blank', 'noopener')}><Search /> Google</Button>
-        </div>
+    <div className={cn('flex flex-col gap-2', className)}>
+      <div className="grid grid-cols-4 gap-2">
+        <Button type="button" variant="outline" size="sm" className="h-auto flex-col gap-1 py-2 text-xs" onClick={() => camRef.current?.click()} disabled={busy}>
+          {busy ? <LoaderCircle className="animate-spin" /> : <Camera />} Cámara
+        </Button>
+        <Button type="button" variant="outline" size="sm" className="h-auto flex-col gap-1 py-2 text-xs" onClick={() => galRef.current?.click()} disabled={busy}>
+          <ImagePlus /> Galería
+        </Button>
+        <Button type="button" variant="outline" size="sm" className="h-auto flex-col gap-1 py-2 text-xs" onClick={() => setLinkMode((v) => !v)}>
+          <Link2 /> Link
+        </Button>
+        <Button type="button" variant="outline" size="sm" className="h-auto flex-col gap-1 py-2 text-xs" onClick={() => window.open(imageSearchUrl(product || {}), '_blank', 'noopener')}>
+          <Search /> Google
+        </Button>
       </div>
       {linkMode && (
-        <div className="flex gap-2">
-          <Input type="url" inputMode="url" placeholder="https://…" value={link} onChange={(e) => setLink(e.target.value)} autoFocus />
-          <Button type="button" onClick={saveLink}>Usar</Button>
-        </div>
+        <>
+          <div className="flex gap-2">
+            <Input type="url" inputMode="url" placeholder="https://…" value={link} onChange={(e) => setLink(e.target.value)} autoFocus />
+            <Button type="button" onClick={saveLink}>Usar</Button>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            En Google Imágenes, mantén presionada la foto → <b>Copiar dirección de la imagen</b> y pégala aquí.
+          </p>
+        </>
       )}
-      {linkMode && (
-        <p className="text-xs text-muted-foreground">
-          En Google Imágenes, mantén presionada la foto → <b>Copiar dirección de la imagen</b> (o abre la imagen y copia el link) y pégalo aquí.
-        </p>
-      )}
-      {value && (
-        <Button type="button" variant="ghost" size="sm" className="self-start text-muted-foreground" onClick={() => onChange('')}>
+      {hasPhoto && (
+        <Button type="button" variant="ghost" size="sm" className="self-start text-muted-foreground" onClick={() => onChange(null)}>
           <Trash2 /> Quitar foto
         </Button>
       )}
-      <input ref={camRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={onFile} />
-      <input ref={galRef} type="file" accept="image/*" className="hidden" onChange={onFile} />
+      <input ref={camRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={onFile} data-testid="foto-camara" />
+      <input ref={galRef} type="file" accept="image/*" className="hidden" onChange={onFile} data-testid="foto-galeria" />
     </div>
   );
 }

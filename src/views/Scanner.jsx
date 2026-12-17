@@ -7,7 +7,8 @@ import { ArrowDownToLine, ArrowUpFromLine, Barcode, Camera, Link2, MapPin, Plus,
 import Modal from '../components/Modal.jsx';
 import CameraScanner from '../components/CameraScanner.jsx';
 import SellPanel from '../components/SellPanel.jsx';
-import { ProductFormModal, ProductHeading, StockBadge } from './Inventory.jsx';
+import { ProductFormModal, ProductHeading, StockBadge, saveProductFromForm } from './Inventory.jsx';
+import { ZoomablePhoto } from '../components/PhotoViewer.jsx';
 import { ProductPhoto } from '../components/ProductPhoto.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { Button } from '../components/ui/button.jsx';
@@ -56,6 +57,7 @@ export default function Scanner() {
   function tryManual(e) {
     e.preventDefault();
     if (!manualId.trim()) return;
+    setScanning(false);
     lookup(manualId);
     setManualId('');
   }
@@ -66,36 +68,33 @@ export default function Scanner() {
     <div className="flex flex-col gap-4">
       <PageHeader title="Escáner" description="Código de barras o QR de la etiqueta" />
 
+      <form onSubmit={tryManual} className="flex gap-2">
+        <div className="relative flex-1">
+          <Barcode className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            className="pl-9 font-mono uppercase placeholder:normal-case placeholder:font-sans"
+            placeholder="Código de la etiqueta"
+            value={manualId}
+            onChange={(e) => setManualId(e.target.value)}
+            autoCapitalize="characters"
+            autoComplete="off"
+            enterKeyHint="search"
+            aria-label="Código"
+          />
+        </div>
+        <Button type="submit" variant="secondary"><Search /> Buscar</Button>
+      </form>
+
       {idle && (
         <Card>
-          <CardContent className="flex flex-col gap-5 p-5">
-            <div className="flex flex-col items-center gap-3 py-4 text-center">
-              <div className="grid size-16 place-items-center rounded-2xl bg-brand/30 dark:bg-brand/15">
-                <ScanLine className="size-8" />
-              </div>
-              <p className="max-w-xs text-sm text-muted-foreground">
-                Apunta la cámara a la etiqueta del producto para ver su precio y aplicar descuentos.
-              </p>
+          <CardContent className="flex flex-col items-center gap-4 p-6 text-center">
+            <div className="grid size-16 place-items-center rounded-2xl bg-brand/30 dark:bg-brand/15">
+              <ScanLine className="size-8" />
             </div>
-            <Button size="lg" onClick={start}><Camera /> Iniciar cámara</Button>
-            <div className="flex items-center gap-3 text-xs text-muted-foreground">
-              <div className="h-px flex-1 bg-border" /> o escribe el código <div className="h-px flex-1 bg-border" />
-            </div>
-            <form onSubmit={tryManual} className="flex gap-2">
-              <div className="relative flex-1">
-                <Barcode className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  className="pl-9 font-mono uppercase placeholder:normal-case placeholder:font-sans"
-                  placeholder="Ej. AJ0012"
-                  value={manualId}
-                  onChange={(e) => setManualId(e.target.value)}
-                  autoCapitalize="characters"
-                  autoComplete="off"
-                  aria-label="Código"
-                />
-              </div>
-              <Button type="submit" variant="secondary"><Search /> Buscar</Button>
-            </form>
+            <p className="max-w-xs text-sm text-muted-foreground">
+              Apunta la cámara a la etiqueta del producto para ver su precio y aplicar descuentos.
+            </p>
+            <Button size="lg" className="w-full" onClick={start}><Camera /> Iniciar cámara</Button>
           </CardContent>
         </Card>
       )}
@@ -106,7 +105,7 @@ export default function Scanner() {
         <Card>
           <CardContent className="flex flex-col gap-4 p-5">
             <div className="flex items-start gap-3">
-              <ProductPhoto p={scanned} className="size-16 rounded-xl border" />
+              <ZoomablePhoto p={scanned} className="size-20 rounded-xl border" />
               <div className="min-w-0 flex-1"><ProductHeading p={scanned} /></div>
               <StockBadge n={scanned.stockActual} />
             </div>
@@ -169,7 +168,7 @@ export default function Scanner() {
         onClose={() => setCreateOpen(false)}
         onSave={(input) => {
           try {
-            const p = addProduct(input);
+            const p = saveProductFromForm(input);
             toast('Producto creado');
             setCreateOpen(false);
             setScanned(p);

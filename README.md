@@ -48,3 +48,21 @@ Todo se guarda en `localStorage` del navegador **de cada teléfono** (los datos 
 - `html5-qrcode` para lectura QR
 - `qrcode.react` para generación QR
 - Service worker básico para funcionamiento offline
+
+## Pruebas
+
+```bash
+npm run test:e2e
+```
+
+Pruebas de punta a punta con Playwright (modo local, sin Firebase): inventario, fotos y visor, ventas y descuentos,
+cobranza y abonos, anulación, importador (Excel/CSV/pegar), cámara con video simulado (QR y código de barras),
+exportación y listas largas.
+
+```bash
+npx firebase emulators:start --only auth,firestore --project demo-ajvc
+npm run test:nube
+```
+
+Modo nube contra los emuladores de Firebase: dos usuarias sincronizadas, ventas simultáneas, venta sin internet,
+abonos, fotos grandes compartidas y una cuenta no autorizada.

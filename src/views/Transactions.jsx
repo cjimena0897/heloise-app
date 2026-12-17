@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useShowMore } from '../components/ShowMore.jsx';
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Download } from 'lucide-react';
 import { useTransactions, downloadCSV, money } from '../store.js';
 import { Button } from '../components/ui/button.jsx';
@@ -26,6 +27,8 @@ export default function Transactions() {
     if (filter === 'todos') return tx;
     return tx.filter((t) => t.tipo === filter);
   }, [tx, filter]);
+
+  const [visible, more] = useShowMore(filtered, filter);
 
   const totals = useMemo(() => {
     let entradas = 0, salidas = 0, ingreso = 0, costo = 0;
@@ -74,7 +77,7 @@ export default function Transactions() {
 
       {filtered.length > 0 && (
         <Card className="overflow-hidden">
-          {filtered.map((t) => {
+          {visible.map((t) => {
             const entrada = t.tipo === 'entrada';
             const Icon = entrada ? ArrowDownLeft : ArrowUpRight;
             return (
@@ -98,6 +101,7 @@ export default function Transactions() {
           })}
         </Card>
       )}
+      {filtered.length > 0 && more}
     </div>
   );
 }

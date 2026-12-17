@@ -60,6 +60,19 @@ export async function resetPassword(email) {
 }
 
 /** Escucha colecciones completas. onData(col, docs, { pending, fromCache }) */
+/** Lee un documento suelto (primero del servidor; si no hay internet, de la caché del celular). */
+export async function getDocData(col, id) {
+  const { db, fs } = await load();
+  const ref = fs.doc(db, col, id);
+  try {
+    const snap = await fs.getDoc(ref);
+    return snap.exists() ? snap.data() : null;
+  } catch {
+    const snap = await fs.getDocFromCache(ref).catch(() => null);
+    return snap?.exists() ? snap.data() : null;
+  }
+}
+
 export async function subscribe(cols, onData, onError) {
   const { db, fs } = await load();
   const unsubs = cols.map((col) =>
