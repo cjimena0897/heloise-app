@@ -52,3 +52,17 @@ test.describe('Navegación y pantallas', () => {
     await expect(page.locator('[data-cart-bar]')).toContainText('S/ 20.00');
   });
 });
+
+test('listas largas se muestran de a 100', async ({ app, page }) => {
+  const movimientos = Array.from({ length: 250 }, (_, i) => ({
+    id: `m${i}`, fecha: new Date(Date.UTC(2026, 10, 1, 0, i)).toISOString(), productId: '01',
+    productoNombre: `Movimiento ${i}`, marca: 'Sampar', tipo: i % 2 ? 'entrada' : 'salida', cantidad: 1, precio: null,
+  }));
+  await app.seed({ movimientos });
+  await app.go('/transacciones');
+  await expect(page.getByText(/^Movimiento \d+$/)).toHaveCount(100);
+  await page.getByRole('button', { name: 'Mostrar más (150 restantes)' }).click();
+  await expect(page.getByText(/^Movimiento \d+$/)).toHaveCount(200);
+  await page.getByRole('tab', { name: 'Entradas' }).click(); // al filtrar vuelve a 100
+  await expect(page.getByText(/^Movimiento \d+$/)).toHaveCount(100);
+});

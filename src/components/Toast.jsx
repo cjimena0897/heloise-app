@@ -4,7 +4,7 @@ export function ToastProvider({ children }) {
   return (
     <>
       {children}
-      <Toaster theme="system" position="top-center" richColors closeButton={false} toastOptions={{ className: 'font-sans' }} />
+      <Toaster theme="system" position="top-center" duration={2200} richColors closeButton={false} toastOptions={{ className: 'font-sans' }} />
     </>
   );
 }

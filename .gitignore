@@ -10,3 +10,4 @@ dist
 .e2e-cam/
 test-results/
 playwright-report/
+.e2e-dist-nube/

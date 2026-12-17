@@ -14,6 +14,7 @@ import { Chip, ChipRow, ChipSelect, ChoiceChips } from '../components/ui/chips.j
 import { SegmentedTabs } from '../components/ui/tabs.jsx';
 import { PageHeader, EmptyState } from '../components/Page.jsx';
 import { SummaryBox } from '../components/Cart.jsx';
+import { useShowMore } from '../components/ShowMore.jsx';
 import { cn } from '../lib/utils.js';
 
 const PERIODOS = [
@@ -219,10 +220,14 @@ function SaleRow({ s, st, onOpen, showClient = true }) {
 }
 
 function SalesList({ sales, onOpen }) {
+  const [visible, more] = useShowMore(sales, sales.length);
   return (
-    <Card className="overflow-hidden">
-      {sales.map((s) => <SaleRow key={s.id} s={s} st={saleStatus(s)} onOpen={onOpen} />)}
-    </Card>
+    <>
+      <Card className="overflow-hidden">
+        {visible.map((s) => <SaleRow key={s.id} s={s} st={saleStatus(s)} onOpen={onOpen} />)}
+      </Card>
+      {more}
+    </>
   );
 }
 

@@ -73,7 +73,7 @@ export default function Scanner() {
           <Barcode className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             className="pl-9 font-mono uppercase placeholder:normal-case placeholder:font-sans"
-            placeholder="Escribe o escanea el código"
+            placeholder="Código de la etiqueta"
             value={manualId}
             onChange={(e) => setManualId(e.target.value)}
             autoCapitalize="characters"

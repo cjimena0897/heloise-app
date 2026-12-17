@@ -32,8 +32,8 @@ export function ProductHeroPhoto({ p, onEdit, className }) {
   if (!p.foto || broken === src) {
     return (
       <button type="button" onClick={onEdit} data-testid="hero-sin-foto"
-        className={cn('grid aspect-[4/3] w-full place-items-center rounded-xl border border-dashed text-muted-foreground transition-colors hover:bg-accent/50', className)}>
-        <span className="flex flex-col items-center gap-2 text-sm"><ImagePlus className="size-7" />Agregar foto</span>
+        className={cn('flex h-14 w-full items-center justify-center gap-2 rounded-xl border border-dashed text-sm text-muted-foreground transition-colors hover:bg-accent/50', className)}>
+        <ImagePlus className="size-5" /> Agregar foto de referencia
       </button>
     );
   }
