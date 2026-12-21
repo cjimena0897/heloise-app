@@ -589,6 +589,36 @@ export function importInventory(items, { lote = '', actualizarPrecios = false } 
   return { nuevos, existentes, unidades, fotos };
 }
 
+// ---------- revisar contra el Excel ----------
+
+/**
+ * Aplica las correcciones elegidas en "Revisar con Excel".
+ * cambios: [{ tipo: 'actualizar', id, data } | { tipo: 'crear', codigo, producto, marca, categoria, stock, pVentaPEN, pOfertaPEN, costoPEN }]
+ * Nunca toca el stock de productos existentes.
+ */
+export function applyReview(cambios) {
+  let actualizados = 0, creados = 0;
+  const errores = [];
+  for (const c of cambios) {
+    try {
+      if (c.tipo === 'actualizar') {
+        const allowed = ['producto', 'marca', 'pVentaPEN', 'pOfertaPEN', 'costoPEN'];
+        const data = Object.fromEntries(Object.entries(c.data).filter(([k]) => allowed.includes(k)));
+        if (Object.keys(data).length) { updateProduct(c.id, data); actualizados++; }
+      } else if (c.tipo === 'crear') {
+        addProduct({
+          id: c.codigo, codigo: c.codigo, producto: c.producto, marca: c.marca, categoria: c.categoria || 'Otros',
+          cantInicial: c.stock, pVentaPEN: c.pVentaPEN, pOfertaPEN: c.pOfertaPEN, costoPEN: c.costoPEN,
+        });
+        creados++;
+      }
+    } catch (e) {
+      errores.push(`${c.codigo || c.id}: ${e.message}`);
+    }
+  }
+  return { actualizados, creados, errores };
+}
+
 // ---------- migración local → nube ----------
 
 /** Datos que quedaron guardados solo en este celular (de antes de conectar Firebase). */

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowDownToLine, ArrowUpFromLine, FileUp, Package, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpFromLine, ChevronRight, FileCheck2, FileSpreadsheet, FileUp, Package, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { ProductPhoto } from '../components/ProductPhoto.jsx';
 import { PhotoEditor } from '../components/PhotoEditor.jsx';
@@ -55,6 +55,7 @@ export default function Inventory() {
   const [editing, setEditing] = useState(null);
   const [movement, setMovement] = useState(null); // { product, tipo }
   const [openId, setOpenId] = useState(null);
+  const [excelOpen, setExcelOpen] = useState(false);
   const toast = useToast();
   const navigate = useNavigate();
 
@@ -102,7 +103,7 @@ export default function Inventory() {
         description={`${unidades} unidades disponibles · ${products.length} productos`}
         action={
           <>
-            <Button size="sm" variant="outline" onClick={() => navigate('/importar')}><FileUp /> Importar</Button>
+            <Button size="sm" variant="outline" onClick={() => setExcelOpen(true)}><FileSpreadsheet /> Excel</Button>
             <Button size="sm" onClick={() => setAddOpen(true)}><Plus /> Nuevo</Button>
           </>
         }
@@ -164,6 +165,24 @@ export default function Inventory() {
             </div>
           </div>
         )}
+      </Modal>
+      <Modal open={excelOpen} onClose={() => setExcelOpen(false)} title="Excel / Google Sheets">
+        <div className="flex flex-col gap-2">
+          {[
+            { to: '/revisar', icon: FileCheck2, t: 'Revisar con Excel', d: 'Compara precios, productos y códigos con tu Excel y corrige diferencias.' },
+            { to: '/importar', icon: FileUp, t: 'Importar pedido', d: 'Crea productos nuevos y suma unidades de un pedido que llegó.' },
+          ].map(({ to, icon: Icon, t, d }) => (
+            <button key={to} type="button" onClick={() => { setExcelOpen(false); navigate(to); }}
+              className="flex items-center gap-3 rounded-xl border p-3 text-left transition-colors hover:bg-accent">
+              <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-muted"><Icon className="size-5" /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-medium">{t}</span>
+                <span className="block text-xs text-muted-foreground">{d}</span>
+              </span>
+              <ChevronRight className="size-4 text-muted-foreground" />
+            </button>
+          ))}
+        </div>
       </Modal>
       <AddOrEditModal
         open={addOpen}
